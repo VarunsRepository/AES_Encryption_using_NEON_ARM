@@ -7,7 +7,7 @@ Port of [AES_Encryption](https://github.com/VarunsRepository/AES_Encryption) (AV
 
 ## Build
 
-Needs an **AArch64** target — `vqtbl1q_u8` does not exist on 32-bit ARM. On Raspberry Pi OS
+Needs an **AArch64** target - `vqtbl1q_u8` does not exist on 32-bit ARM. On Raspberry Pi OS
 with a 32-bit userspace the native `g++` targets AArch32 and the build fails, so use the
 cross-compiler even on the Pi itself; `-static` because there are no 64-bit libraries to link
 against. On a 64-bit userspace, plain `g++ -O3` works.
