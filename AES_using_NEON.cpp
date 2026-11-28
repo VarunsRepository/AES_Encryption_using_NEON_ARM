@@ -1,6 +1,7 @@
 #include <arm_neon.h>
 #include <cstdint>
 #include <cstdio>
+#include <string>
 
 //S-Box implementation. the fastest way i've found us to straightaway subsititute the bytes and call it a day 
 static const uint8_t SBOX[256] = {
