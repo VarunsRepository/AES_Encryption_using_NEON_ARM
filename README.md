@@ -28,9 +28,12 @@ aarch64-linux-gnu-g++ -O3 -std=c++17 -static main.cpp AES_CORE_NEON.cpp -o aes_n
 
 - `SubBytes` goes through memory in a scalar loop — the slowest part. Fix: `vqtbl4q_u8` over
   four 64-byte chunks of the S-box.
-- ARMv7 fallback incomplete — `mix_columns_neon` calls `vqtbl1q_u8` unguarded, so AArch32
-  will not build.
+- ARMv7 fallback incomplete -> mix_columns_neon calls vqtbl1q_u8 unguarded, so AArch32 (32-bit ARMv7 / 32-bit OS) builds are not supported by the NEON backend. All modern 64-bit ARMv8-A devices (iPhones, Android phones, Apple Silicon, and 64-bit Raspberry Pi OS) run AArch64 where NEON is mandatory and supported out of the box.
 - No throughput benchmark against a scalar baseline yet.
 
-**v0.1.0** · 2026-11-26 — key schedule and round-key generation.
-**v1.0.0** · 2026-11-27 — full 10-round encryption, `MixColumns`, `ShiftRows`.
+
+**v0.1.0** · 2026-11-26 -> key schedule and round-key generation.
+**v1.0.0** · 2026-11-27 -> full 10-round encryption, `MixColumns`, `ShiftRows`.
+**v0.1.1** · 2026-11-28 -> Modulartised the AES cypher into a class and helper header files.
+                          main_monolith.cpp: reference copy of the original single-file port; the maintained implementation is AES.h / AES_CORE_NEON.cpp.
+                          added a bench harnless to test the performance of the AES implementation
