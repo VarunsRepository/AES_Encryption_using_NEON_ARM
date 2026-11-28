@@ -13,7 +13,7 @@ cross-compiler even on the Pi itself; `-static` because there are no 64-bit libr
 against. On a 64-bit userspace, plain `g++ -O3` works.
 
 ```sh
-aarch64-linux-gnu-g++ -O3 -static AES_using_NEON.cpp -o aes_simd_neon && ./aes_simd_neon
+aarch64-linux-gnu-g++ -O3 -std=c++17 -static main.cpp AES_CORE_NEON.cpp -o aes_neon
 ```
 
 ## Verified byte-for-byte
