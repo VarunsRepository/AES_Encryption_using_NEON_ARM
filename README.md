@@ -35,6 +35,4 @@ aarch64-linux-gnu-g++ -O3 -std=c++17 -static main.cpp AES_CORE_NEON.cpp -o aes_n
 |---|---|---|
 |**v0.1.0** | 2026-11-26 | key schedule and round-key generation. |
 |**v1.0.0** | 2026-11-27 | full 10-round encryption, `MixColumns`, `ShiftRows`. |
-|**v0.1.1** | 2026-11-28 | Modulartised the AES cypher into a class and helper header files.
-                          main_monolith.cpp: reference copy of the original single-file port; the maintained implementation is AES.h / AES_CORE_NEON.cpp.
-                          added a bench harnless to test the performance of the AES implementation |
+|**v0.1.1** | 2026-11-28 | Modulartised the AES cypher into a class and helper header files. main_monolith.cpp: reference copy of the original single-file port; the maintained implementation is AES.h / AES_CORE_NEON.cpp. Added a bench harness to test the performance of the AES implementation |
