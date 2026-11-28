@@ -16,7 +16,9 @@ A C++ implementation of AES-128 encryption vectorized with 128-bit ARM NEON intr
    Plaintext     `01 23 45 67 89 ab cd ef fe dc ba 98 76 54 32 10`
    Key           `0f 15 71 c9 47 d9 e8 59 0c b7 ad d6 af 7f 67 98`
    Ciphertext -> `ff 0b 84 4a 08 53 bf 7c 69 34 ab 43 64 14 8f b9`
-
+- Still Pending
+     Vectorisation of SBOX substitutions using ARM intrinsics as that is the slowest part of the code in its present format.
+     
 ### v1.2.0 — 2026-11-27  
 - Implemented the Round key generation functions  
 
