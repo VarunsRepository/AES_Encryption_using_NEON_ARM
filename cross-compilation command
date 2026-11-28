@@ -1,1 +1,7 @@
-aarch64-linux-gnu-g++ -O3 -static AES_SIMD_using_NEON.cpp -o aes_simd_neon
+# CLI executable (NEON) - you can call this like an executable with key and plaintext
+aarch64-linux-gnu-g++ -O3 -std=c++17 -static main.cpp AES_CORE_NEON.cpp -o aes_neon
+
+# Benchmark harness (NEON) - just call this and it will warm up the CPU followed by running multiple AES encryptions in succession
+aarch64-linux-gnu-g++ -O3 -std=c++17 -static bench.cpp AES_CORE_NEON.cpp -o aes_bench_neon
+
+ 
