@@ -1,20 +1,36 @@
 # AES-128 in ARM NEON
 
 Hand-vectorised AES-128 using 128-bit NEON intrinsics, deliberately **without** hardware
-crypto acceleration - no Armv8 Cryptography Extensions, just as the x86 original uses no
+crypto acceleration — no Armv8 Cryptography Extensions, just as the x86 original uses no
 AES-NI. Every round transformation is built from table lookups, XORs, shifts and masks.
 Port of [AES_Encryption](https://github.com/VarunsRepository/AES_Encryption) (AVX / SSE4.1).
 
+## Build
+
+Needs an **AArch64** target — `vqtbl1q_u8` does not exist on 32-bit ARM. On Raspberry Pi OS
+with a 32-bit userspace the native `g++` targets AArch32 and the build fails, so use the
+cross-compiler even on the Pi itself; `-static` because there are no 64-bit libraries to link
+against. On a 64-bit userspace, plain `g++ -O3` works.
+
 ```sh
-g++ -O3 AES_using_NEON.cpp -o aes_simd_neon                              # native AArch64
-aarch64-linux-gnu-g++ -O3 -static AES_using_NEON.cpp -o aes_simd_neon    # cross from x86
+aarch64-linux-gnu-g++ -O3 -static AES_using_NEON.cpp -o aes_simd_neon && ./aes_simd_neon
 ```
 
-Verified byte-for-byte against both FIPS-197 known-answer vectors (Appendix B and C.1) and
-the Stallings worked example.
+## Verified byte-for-byte
 
-**Pending:** `SubBytes` still goes through memory in a scalar loop — the slowest part. Fix is
-`vqtbl4q_u8` over four 64-byte chunks of the S-box. No throughput benchmark yet.
+| Key | Plaintext | Ciphertext | Source |
+|---|---|---|---|
+| `000102030405060708090a0b0c0d0e0f` | `00112233445566778899aabbccddeeff` | `69c4e0d86a7b0430d8cdb78070b4c55a` | FIPS-197 C.1 |
+| `2b7e151628aed2a6abf7158809cf4f3c` | `3243f6a8885a308d313198a2e0370734` | `3925841d02dc09fbdc118597196a0b32` | FIPS-197 B |
+| `0f1571c947d9e8590cb7add6af7f6798` | `0123456789abcdeffedcba9876543210` | `ff0b844a0853bf7c6934ab4364148fb9` | Stallings |
 
-**v0.1.0** · 2026-11-26 - key schedule and round-key generation.
-**v1.0.0** · 2026-11-27 - full 10-round encryption, `MixColumns`, `ShiftRows`, ARMv7 fallback.
+## Pending
+
+- `SubBytes` goes through memory in a scalar loop — the slowest part. Fix: `vqtbl4q_u8` over
+  four 64-byte chunks of the S-box.
+- ARMv7 fallback incomplete — `mix_columns_neon` calls `vqtbl1q_u8` unguarded, so AArch32
+  will not build.
+- No throughput benchmark against a scalar baseline yet.
+
+**v0.1.0** · 2026-11-26 — key schedule and round-key generation.
+**v1.0.0** · 2026-11-27 — full 10-round encryption, `MixColumns`, `ShiftRows`.
