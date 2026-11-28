@@ -10,8 +10,8 @@ A C++ implementation of AES-128 encryption vectorized with 128-bit ARM NEON intr
 
 ### v1.0.0 — 2026-11-28
 - Full 10-round AES-128 encryption in 128-bit Q-registers.
-- Verified bit-for-bit against the FIPS-197 / Stallings test vector (`39 25 84 1d 02 dc 09 fb dc 11 85 97 19 6a 0b 32`).
-- Added static cross-compilation support for 32-bit Pi OS on 64-bit kernels.
+- Verified bit-for-bit against the FIPS-197 / Stallings test vector :
+   Plaintext 0123456789abcdeffedcba9876543210  Key 0f1571c947d9e8590cb7add6af7f6798 ->  Ciphertext ff0b844a0853bf7c6934ab4364148fb9
 
 ### v0.2.0 — 2026-11-27 *(example of an earlier release)*
 - Implemented vectorized `MixColumns` using `vqtbl1q_u8` and `aes_xtime`.
