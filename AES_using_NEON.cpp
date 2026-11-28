@@ -145,19 +145,134 @@ void print_neon_state(const char* label, uint8x16_t v) {
     printf("\n");
 }
 
+static inline uint8x16_t sub_bytes_neon(uint8x16_t state) {
+    // we have to get the bytes back from the state in order to substitute them from the S-Box
+    // this sounds like anti-SIMD approach but we need this for individual byte substitutions
+
+    uint8_t buf[16]; // array to pull and store the bytes from AES state into.
+    vst1q_u8(buf, state); // this NEON SIMD intrinsic avtually does the Storing 
+    //v - Vector 
+    //st - Store i.e. data goes from Registers -> RAM (in this case the buf)
+    //1  - 1 means the contents from the input will go as one straight continous location into RAM  
+    //     here we will store the contents of the register Q straight away into the array as Q0 then Q1 then Q3.. and so on
+    //     for context we have 2, 3, and 4 when we want to interleave 2, 3, or 4 separate registers together into RAM(array)
+    //     in that case we would fill the RAM with Q0, R0, S0, then Q1, R1, S1 and so on
+    
+    //q - q register or 128 bits of total length 
+    // u8 - unsigned int of 8 bits(the smallest size) 
+
+    for (int i = 0; i < 16; ++i) {
+        buf[i] = SBOX[buf[i]];  // good old fashioned for loop for substitution
+    }
+    return vld1q_u8(buf); // this intrinsic will repack the 16 bytes and load then back into the Q register 
+}
+
+// function to multiply by 2 in Glois feilds
+static inline uint8x16_t aes_xtime(uint8x16_t state) {
+    
+    uint8x16_t shifted   = vshlq_n_u8(state, 1);
+    // v - vector 
+    // shl - shift left
+    // q - single register q
+    // n - number of bits for the operation, in this case its 1 for left shifting by 1 bit
+    //  for context NEON also has vshlq_u8(state, shift vector) -  this will be used when you need to shift the different individual lanes by differnt values 
+    //   for example you might want to shift lane 1 by 1 bit by but lane 2 by 4 bits 
+    // u8 - unsigned int 8 which is the shortest byte
+
+    int8x16_t  as_signed = vreinterpretq_s8_u8(state);
+    // vreinterpretq_s8_u8
+    // v - vector
+    // reinterpret - something to do with casting or reinterpreting, can't be too good as reintyerpret cast was bad(as told in C++ 101)
+    // q - single register q
+    // s8 - signed 8 bit   
+    // u8 - unsigned 8 bit
+    //  the u8 and s8 are the parameters for reinterpret instrinsic i.e. change to  signed 8 bit from unsigned 8bit 
+    
+    // we used Signed Right shifts when we need to propogate the MSB throughout the Lane
+    //      this way, if the MSB was one, then the whole lane will become 0xFF (all 1s) after 7 shifts
+    //      useful to create masks that are based on the condition of what the MSB might have been 
+    
+    uint8x16_t mask = vreinterpretq_u8_s8( // retintepret to unsigned 8-bit integer from signed 8-bit integer
+                        vshrq_n_s8(as_signed, 7) // shift right by 7 bits, since the input is a signed number, 
+                                                 // if the MSB from the input has a 1 at its MSB, 
+                                                 // it would be propogated throughout the lane 
+                    );
+    
+    
+    return veorq_u8(shifted, vandq_u8(mask, vdupq_n_u8(0x1b)));
+    // finally we got XOR operation in AEM architecture. lets decypher the intrinsic
+    // v - vector
+    // EOR - Exclusive-OR or simply XOR(after all, why should ARM copy x86's namming?)
+    // q - q register, 128 bit 
+    // u8 - unsigned int 8 kinda pointless here as XOR will still be XOR. so the 
+    //      suffix only exists to keep the C++ type-checker happy.            
+}
+
+static inline uint8x16_t mix_columns_neon(uint8x16_t s) {
+    // Rotate each 4-byte column by 1, 2, and 3 bytes.
+    // so these are just rotation masks that tell the CPU which source byte to pull into each output lane
+    static const uint8_t kRot1[16] = { 1,2,3,0,  5,6,7,4,  9,10,11,8,  13,14,15,12 };
+    static const uint8_t kRot2[16] = { 2,3,0,1,  6,7,4,5, 10,11, 8,9,  14,15,12,13 };
+    static const uint8_t kRot3[16] = { 3,0,1,2,  7,4,5,6, 11, 8, 9,10, 15,12,13,14 };
+
+    // we use the above rotation masks align the inputs so as 
+    // they're ready for the matrix multiplication
+    // which is depiceted in the equation below 
+    uint8x16_t s1 = vqtbl1q_u8(s, vld1q_u8(kRot1));
+    uint8x16_t s2 = vqtbl1q_u8(s, vld1q_u8(kRot2));
+    uint8x16_t s3 = vqtbl1q_u8(s, vld1q_u8(kRot3));
+
+    // 2*(s0 ^ s1) ^ s1 ^ s2 ^ s3  ==  2*s0 ^ 3*s1 ^ s2 ^ s3
+    uint8x16_t x = aes_xtime(veorq_u8(s, s1));
+    
+    return veorq_u8(veorq_u8(x, s1), veorq_u8(s2, s3));
+    // this is just matrix multiplication expresseed in XOR operation 
+}
+
+uint8x16_t aes128_encrypt_neon(uint8x16_t state, const uint8x16_t round_keys[11]) {
+    // Initial round
+    state = veorq_u8(state, round_keys[0]);
+
+    // Rounds 1 to 9
+    for (int r = 1; r <= 9; ++r) {
+        state = sub_bytes_neon(state);
+        state = shiftBytesInsideBlock(state, RotateBlock::ShiftRowsForEncryption);
+        state = mix_columns_neon(state);
+        state = veorq_u8(state, round_keys[r]);
+    }
+
+    // Final round (no MixColumns)
+    state = sub_bytes_neon(state);
+    state = shiftBytesInsideBlock(state, RotateBlock::ShiftRowsForEncryption);
+    state = veorq_u8(state, round_keys[10]);
+
+    return state;
+}
+
+
 int main() {
     // NIST FIPS-197 test key
     uint8_t key[16] = {
-    0x0f,0x15,0x71,0xc9,0x47,0xd9,0xe8,0x59,0x0c,0xb7,0xad,0xd6,0xaf,0x7f,0x67,0x98
+        0x0f,0x15,0x71,0xc9,0x47,0xd9,0xe8,0x59,
+        0x0c,0xb7,0xad,0xd6,0xaf,0x7f,0x67,0x98
+    };
+
+    uint8_t pt[16] = {
+        0x01, 0x23, 0x45, 0x67, 0x89, 0xab, 0xcd, 0xef,
+        0xfe, 0xdc, 0xba, 0x98, 0x76, 0x54, 0x32, 0x10
     };
 
     uint8x16_t round_keys[11];
     generate_round_keys_neon(key, round_keys);
 
-    print_neon_state("Round Key 0",  round_keys[0]);
-    print_neon_state("Round Key 1",  round_keys[1]);
-    print_neon_state("Round Key 1",  round_keys[9]);
-    print_neon_state("Round Key 10", round_keys[10]);
+    for(int round=0; round<11; round++){
+        std::string currentRound = "Round Key "+std::to_string(round);
+        print_neon_state(currentRound.c_str(),  round_keys[round]);
+    //print_neon_state("Round Key 1",  round_keys[1]);
+        }
+    uint8x16_t ct = aes128_encrypt_neon(vld1q_u8(pt), round_keys);
+    print_neon_state("Ciphertext", ct);
 
     return 0;
 }
+
