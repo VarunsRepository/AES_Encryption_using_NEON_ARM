@@ -1,4 +1,4 @@
-#include "AES.h"
+#include "AES_CORE_NEON.h"
 #include <arm_neon.h>
 
 // this enum is used to select the right mask for shuffling the bytes inside the state
@@ -90,10 +90,10 @@ static inline uint8x16_t expand_one_round_neon(uint8x16_t prev_key, uint8_t rcon
     uint8x16_t rotated = shiftBytesInsideBlock(prev_key, RotateBlock::LeftShiftForKeyExpansion);
 
     // 3. SubWord + Rcon on the rotated w3 (lanes 12..15)
-    uint8_t b0 = AES128::SBOX[vgetq_lane_u8(rotated, 12)] ^ rcon;
-    uint8_t b1 = AES128::SBOX[vgetq_lane_u8(rotated, 13)];
-    uint8_t b2 = AES128::SBOX[vgetq_lane_u8(rotated, 14)];
-    uint8_t b3 = AES128::SBOX[vgetq_lane_u8(rotated, 15)];
+    uint8_t b0 = AES_CORE_NEON::SBOX[vgetq_lane_u8(rotated, 12)] ^ rcon;
+    uint8_t b1 = AES_CORE_NEON::SBOX[vgetq_lane_u8(rotated, 13)];
+    uint8_t b2 = AES_CORE_NEON::SBOX[vgetq_lane_u8(rotated, 14)];
+    uint8_t b3 = AES_CORE_NEON::SBOX[vgetq_lane_u8(rotated, 15)];
 
     // 4. Broadcast g(w3) to all 4 words and XOR once
     uint32_t g_w3 = (uint32_t)b0 | ((uint32_t)b1 << 8) | ((uint32_t)b2 << 16) | ((uint32_t)b3 << 24);
@@ -119,7 +119,7 @@ static inline uint8x16_t sub_bytes_neon(uint8x16_t state) {
     // u8 - unsigned int of 8 bits(the smallest size) 
 
     for (int i = 0; i < 16; ++i) {
-        buf[i] = AES128::SBOX[buf[i]];  // good old fashioned for loop for substitution
+        buf[i] = AES_CORE_NEON::SBOX[buf[i]];  // good old fashioned for loop for substitution
     }
     return vld1q_u8(buf); // this intrinsic will repack the 16 bytes and load then back into the Q register 
 }
@@ -186,13 +186,13 @@ static inline uint8x16_t mix_columns_neon(uint8x16_t s) {
     // this is just matrix multiplication expresseed in XOR operation 
 }
 
-// --- AES128 Class Method Implementations ---
+// --- AES_CORE_NEON Class Method Implementations ---
 
-AES128::AES128(const uint8_t key[16]) {
+AES_CORE_NEON::AES_CORE_NEON(const uint8_t key[16]) {
     generate_round_keys(key);
 }
 
-void AES128::generate_round_keys(const uint8_t key[16]) {
+void AES_CORE_NEON::generate_round_keys(const uint8_t key[16]) {
     uint8x16_t rk = vld1q_u8(key);
     vst1q_u8(round_keys[0], rk);
     for (int r = 0; r < 10; ++r) {
@@ -201,7 +201,7 @@ void AES128::generate_round_keys(const uint8_t key[16]) {
     }
 }
 
-void AES128::encrypt_block(const uint8_t plaintext[16], uint8_t ciphertext[16]) const {
+void AES_CORE_NEON::encrypt_block(const uint8_t plaintext[16], uint8_t ciphertext[16]) const {
     uint8x16_t state = vld1q_u8(plaintext);
 
     // Initial round
@@ -223,6 +223,6 @@ void AES128::encrypt_block(const uint8_t plaintext[16], uint8_t ciphertext[16]) 
     vst1q_u8(ciphertext, state);
 }
 
-const uint8_t* AES128::get_round_key(int round) const {
+const uint8_t* AES_CORE_NEON::get_round_key(int round) const {
     return round_keys[round];
 }
