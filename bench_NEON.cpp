@@ -1,4 +1,4 @@
-#include "AES.h"
+#include "AES_CORE_NEON.h"
 #include "helper.h"
 #include <chrono>
 #include <cstdio>
@@ -41,7 +41,7 @@ int main() {
     };
 
     for (size_t v = 0; v < sizeof(vectors) / sizeof(vectors[0]); ++v) {
-        AES128 test_aes(vectors[v].key);
+        AES_CORE_NEON test_aes(vectors[v].key);
         uint8_t check[16];
         test_aes.encrypt_block(vectors[v].pt, check);
         if (std::memcmp(check, vectors[v].ct, 16) != 0) {
@@ -53,7 +53,7 @@ int main() {
     }
 
     // Use the first vector's key/plaintext for the encryption benchmarks
-    AES128 aes(vectors[0].key);
+    AES_CORE_NEON aes(vectors[0].key);
     uint8_t block[16];
     std::memcpy(block, vectors[0].pt, 16);
 
@@ -146,7 +146,7 @@ int main() {
         dyn_key[0] = static_cast<uint8_t>(i);
         dyn_key[1] = static_cast<uint8_t>(i >> 8);
         dyn_key[2] = static_cast<uint8_t>(i >> 16);
-        AES128 temp(dyn_key);
+        AES_CORE_NEON temp(dyn_key);
         sink ^= temp.get_round_key(10)[0];
     }
     auto tk1 = Clock::now();
