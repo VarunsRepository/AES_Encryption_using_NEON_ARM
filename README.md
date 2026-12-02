@@ -1,5 +1,6 @@
 # AES-128 in ARM NEON
 <img width="717" height="358" alt="image" src="https://github.com/user-attachments/assets/8ce1a395-4bdd-4bdf-9f02-202d45915472" />
+<img width="667" height="355" alt="image" src="https://github.com/user-attachments/assets/3061b6a1-9f9a-40ed-8140-714e4c56f298" />
 
 Hand-vectorised AES-128 using 128-bit NEON intrinsics, deliberately **without** hardware
 crypto acceleration — no Armv8 Cryptography Extensions, just as the x86 original uses no
