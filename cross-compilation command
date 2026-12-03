@@ -1,7 +1,42 @@
-# CLI executable (NEON) - you can call this like an executable with key and plaintext
-aarch64-linux-gnu-g++ -O3 -std=c++17 -static main.cpp AES_CORE_NEON.cpp -o aes_neon
+======================================================================
+<b>Scalar Versions of AES128 with visualizer (from main_scalar.cpp)</b>
+======================================================================
+:: 1. x86 32-bit(windows) (search for x86 Native Tools Command Prompt in start menu and run the command in there)
+cl /O2 /GL /std:c++17 /EHsc AES_CORE_SCALAR.cpp main_scalar.cpp /Fe:aes_scalar_x86.exe /link /LTCG
 
-# Benchmark harness (NEON) - just call this and it will warm up the CPU followed by running multiple AES encryptions in succession
-aarch64-linux-gnu-g++ -O3 -std=c++17 -static bench.cpp AES_CORE_NEON.cpp -o aes_bench_neon
+:: 2. x86 64-bit(windows) (search for x64 Native Tools Command Prompt in start menu and run the command in there)
+cl /O2 /GL /std:c++17 /EHsc AES_CORE_SCALAR.cpp main_scalar.cpp /Fe:aes_scalar_x64.exe /link /LTCG
 
- 
+# 3. ARM 32-bit ( for Pi 4 AArch32 / armhf)
+arm-linux-gnueabihf-g++ -O3 -mcpu=cortex-a72 -mfpu=neon-fp-armv8 -mfloat-abi=hard -flto -std=c++17 AES_CORE_SCALAR.cpp main_scalar.cpp -o aes_scalar_arm32
+
+# 4. ARM 64-bit (for Pi 4 ARMv8 AArch64)
+g++ -O3 -march=native -flto -std=c++17 AES_CORE_SCALAR.cpp main_scalar.cpp -o aes_scalar_arm64
+
+======================================================================
+using AES_CORE_NEON.cpp
+======================================================================
+# 1. ARM 64-bit (Pi 4 ARMv8 AArch64 with NEON SIMD)
+g++ -O3 -march=native -flto -std=c++17 AES_CORE_NEON.cpp main_neon.cpp -o aes_neon_arm64
+
+====================================================================== 
+using bench_scalar.cpp
+======================================================================
+:: 1. x86 32-bit (run in x86 Native Tools Command Prompt)
+cl /O2 /GL /std:c++17 /EHsc AES_CORE_SCALAR.cpp bench_scalar.cpp /Fe:bench_scalar_x86.exe /link /LTCG
+
+:: 2. x86 64-bit (run in x64 Native Tools Command Prompt)
+cl /O2 /GL /std:c++17 /EHsc AES_CORE_SCALAR.cpp bench_scalar.cpp /Fe:bench_scalar_x64.exe /link /LTCG
+
+# 3. ARM 32-bit (Pi 4 AArch32 / armhf)
+arm-linux-gnueabihf-g++ -O3 -mcpu=cortex-a72 -mfpu=neon-fp-armv8 -mfloat-abi=hard -flto -std=c++17 AES_CORE_SCALAR.cpp bench_scalar.cpp -o bench_scalar_arm32
+
+# 4. ARM 64-bit (Pi 4 ARMv8 AArch64)
+g++ -O3 -march=native -flto -std=c++17 AES_CORE_SCALAR.cpp bench_scalar.cpp -o bench_scalar_arm64
+
+
+====================================================================== 
+using bench_neon.cpp
+======================================================================
+# 1. ARM 64-bit (Pi 4 ARMv8 AArch64 with NEON SIMD)
+g++ -O3 -march=native -flto -std=c++17 AES_CORE_NEON.cpp bench_neon.cpp -o bench_neon_arm64
