@@ -1,4 +1,4 @@
-#include "AES.h"
+#include "AES_CORE_NEON.h"
 #include "helper.h"
 #include <iostream>
 #include <string>
@@ -25,7 +25,7 @@ int main(int argc, char* argv[]) {
         hex_to_bytes(argv[1], pt);
         hex_to_bytes(argv[2], key);
 
-        AES128 aes(key);
+        AES_CORE_NEON aes(key);
 
         for (int round = 0; round < 11; ++round) {
             std::string label = "Round Key " + std::to_string(round);
